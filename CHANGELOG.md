@@ -4,6 +4,10 @@ All notable changes to Studyo are listed here, newest first.
 
 ## [Unreleased]
 
+### Added
+- Pick a color for the Pomodoro pod: six swatches under the click wheel (blue, green, yellow, pink, purple, coral). The phone mini player follows it, and the choice is remembered in this browser. Each swatch has a screen-reader label and shows which one is picked (`podColors.js`).
+- 5 new tests for pod colors (`podColors.test.js`).
+
 ### Changed
 - The timer's Rain sound is calmer. It used to be bright, hissy white noise; it is now a soft, low rain bed (pink noise filtered to about 180–2,600 Hz) with a slow swell, sparse gentle drops, stereo width, and a one-second fade-in. The 12-second loop is blended at the seam so it repeats without a click.
 

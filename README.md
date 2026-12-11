@@ -40,7 +40,7 @@
   A timed quiz game. Answer before the 15-second timer runs out (the timer can be turned off): faster answers and streaks score more points, and right answers clear a fog cloud. Wrong or late answers let the fog creep back. At the end you see your score, accuracy, best streak, and the cards you missed. Press 1 to 4 to answer.
 
 * ⏱️ **Pomodoro Timer**
-  Focus (25 min), short break (5 min), and long break (15 min) modes, with a built-in music player (ad-free piano, violin and rain tracks, plus rain and brown noise).
+  Focus (25 min), short break (5 min), and long break (15 min) modes, with a built-in music player (ad-free piano, violin and rain tracks, plus calm rain and brown noise). Pick a color for the pod from the swatches under its click wheel.
 
 * 🌙 **Dark Mode**
   A sun/moon switch in the top bar. It follows your device's light or dark setting until you pick one, then remembers your choice.

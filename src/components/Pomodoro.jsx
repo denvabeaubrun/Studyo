@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./Pomodoro.css";
+import { POD_COLORS, findPodColor, loadPodColor, savePodColor } from "../utils/podColors";
 
 const MODES = {
   focus: { label: "Focus", title: "Focus Time", minutes: 25 },
@@ -162,6 +163,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
   const [trackIdx, setTrackIdx] = useState(0);
   const [ytIdx, setYtIdx] = useState(0);
   const [volume, setVolume] = useState(0.5);
+  const [podColor, setPodColor] = useState(loadPodColor); // the pod's body color, remembered in this browser
 
   const [toast, setToast] = useState("");
   const [showVolume, setShowVolume] = useState(false);
@@ -574,7 +576,11 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
   const sessionLabel = mode === "focus" ? `Session ${(done % 4) + 1} of 4` : MODES[mode].title;
 
   return (
-    <div className={`pod${open ? " pod--open" : ""}`} data-mode={mode}>
+    <div
+      className={`pod${open ? " pod--open" : ""}`}
+      data-mode={mode}
+      style={{ "--pod-skin": findPodColor(podColor).value }}
+    >
       {/* Phones: slim player pinned to the bottom of the screen */}
       <div className="pod-mini">
         <button className="pod-mini-open" onClick={() => onOpenChange(true)} aria-label="Open Pomodoro timer">
@@ -659,6 +665,21 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
             <button className="pod-center" onClick={toggleTimer} aria-label={timerLabel}>
               {running ? <PauseIcon /> : <PlayIcon />}
             </button>
+          </div>
+
+          <div className="pod-colors" role="group" aria-label="Pod color">
+            {POD_COLORS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`pod-color${podColor === c.id ? " is-picked" : ""}`}
+                style={{ background: c.value }}
+                aria-pressed={podColor === c.id}
+                aria-label={`${c.label} pod`}
+                title={c.label}
+                onClick={() => { setPodColor(c.id); savePodColor(c.id); }}
+              />
+            ))}
           </div>
         </section>
 

@@ -400,3 +400,31 @@
     transition: none;
   }
 }
+
+/* ---------- pod color picker (under the wheel) ---------- */
+.pod-colors {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.pod-body:has(.pod-colors) {
+  padding-bottom: 16px;
+}
+.pod .pod-color {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid var(--pod-ink);
+  border-radius: 50%;
+  transition: transform 0.12s ease;
+}
+.pod .pod-color:hover {
+  transform: scale(1.12);
+}
+.pod .pod-color.is-picked {
+  box-shadow: 0 0 0 3px var(--pod-wheel), 0 0 0 5px var(--pod-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pod .pod-color { transition: none; }
+}

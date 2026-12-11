@@ -132,7 +132,7 @@ describe('isValidSubjects', () => {
 
   it('gives a fresh copy each time, so changing one does not change the next', () => {
     const first = getDefaultSubjects();
-    first[0].classes[0].sets[0].cards[0].mastered = false;
-    expect(getDefaultSubjects()[0].classes[0].sets[0].cards[0].mastered).toBe(true);
+    first[0].classes[0].sets[0].cards[0].mastered = true;
+    expect(getDefaultSubjects()[0].classes[0].sets[0].cards[0].mastered).toBe(false);
   });
 });

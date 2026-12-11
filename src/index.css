@@ -1231,3 +1231,18 @@ button.flashcard {
 .quiz-option-wrong:disabled {
   color: var(--ink-on-color);
 }
+
+/* "Sample" badge on the built-in example sets, so they aren't mistaken for your own */
+.set-sample-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  border: 1.5px dashed var(--muted);
+  border-radius: 999px;
+  vertical-align: 2px;
+  cursor: help;
+}

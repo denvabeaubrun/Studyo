@@ -4,6 +4,9 @@ All notable changes to Studyo are listed here, newest first.
 
 ## [Unreleased]
 
+### Changed
+- The timer's Rain sound is calmer. It used to be bright, hissy white noise; it is now a soft, low rain bed (pink noise filtered to about 180–2,600 Hz) with a slow swell, sparse gentle drops, stereo width, and a one-second fade-in. The 12-second loop is blended at the seam so it repeats without a click.
+
 ## [1.0.0] - 2026-12-11
 
 The CISC 4900 course release.

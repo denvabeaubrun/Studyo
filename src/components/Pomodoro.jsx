@@ -59,7 +59,7 @@ const AMBIENT = [
   { id: "rain", label: "Rain" },
   { id: "brown", label: "Brown Noise" },
 ];
-const AMBIENT_GAIN = { brown: 1, rain: 0.4 };
+const AMBIENT_GAIN = { brown: 1, rain: 2 };
 
 const pad = (n) => String(n).padStart(2, "0");
 const fmt = (s) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -76,6 +76,54 @@ function makeNoise(ctx, type) {
       data[i] = last * 3.5;
     } else {
       data[i] = w;
+    }
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  return src;
+}
+
+// Calm rain: a soft, low rain bed with sparse, gentle drops, in stereo.
+// Pink noise (deeper than white noise) gives the steady patter; each drop is a tiny,
+// quiet burst that fades in a few milliseconds. The end of the loop is blended into
+// its start, so there is no click when it repeats.
+function makeRain(ctx) {
+  const rate = ctx.sampleRate;
+  const len = rate * 12;          // 12 s loop: long enough that drops don't sound repeated
+  const fade = Math.floor(rate * 0.75);
+  const buf = ctx.createBuffer(2, len, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const tmp = new Float32Array(len + fade);
+    // Pink noise (Paul Kellet's filter)
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < tmp.length; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179;
+      b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.969 * b2 + w * 0.153852;
+      b3 = 0.8665 * b3 + w * 0.3104856;
+      b4 = 0.55 * b4 + w * 0.5329522;
+      b5 = -0.7616 * b5 - w * 0.016898;
+      tmp[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.06;
+      b6 = w * 0.115926;
+    }
+    // Sparse soft drops, about 5 a second per side, at random strengths
+    const drops = Math.floor((tmp.length / rate) * 5);
+    for (let d = 0; d < drops; d++) {
+      const at = Math.floor(Math.random() * (tmp.length - rate * 0.05));
+      const amp = 0.03 + Math.random() * 0.07;
+      const decay = rate * (0.004 + Math.random() * 0.008);
+      for (let k = 0; k < rate * 0.04; k++) {
+        tmp[at + k] += (Math.random() * 2 - 1) * amp * Math.exp(-k / decay);
+      }
+    }
+    // Blend the extra tail into the start so the loop is seamless
+    const data = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) data[i] = tmp[i];
+    for (let i = 0; i < fade; i++) {
+      const t = i / fade;
+      data[i] = tmp[i] * Math.sqrt(t) + tmp[len + i] * Math.sqrt(1 - t);
     }
   }
   const src = ctx.createBufferSource();
@@ -253,19 +301,37 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
     if (sound !== "brown" && sound !== "rain") return;
     const ctx = getCtx();
     const master = ctx.createGain();
-    master.gain.value = volume * AMBIENT_GAIN[sound];
-    const src = makeNoise(ctx, sound === "brown" ? "brown" : "white");
+    const target = volume * AMBIENT_GAIN[sound];
+    // Fade in over about a second instead of starting abruptly.
+    master.gain.setValueAtTime(0, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(target, ctx.currentTime + 1.2);
+    const src = sound === "rain" ? makeRain(ctx) : makeNoise(ctx, "brown");
+    const extra = [];
     let tail = src;
     if (sound === "rain") {
+      // Keep only the soft middle of the sound: no rumble, no hiss.
       const hp = ctx.createBiquadFilter();
       hp.type = "highpass";
-      hp.frequency.value = 900;
+      hp.frequency.value = 180;
       const lp = ctx.createBiquadFilter();
       lp.type = "lowpass";
-      lp.frequency.value = 7000;
+      lp.frequency.value = 2600;
+      lp.Q.value = 0.5;
+      // A slow swell, like rain getting a little heavier and lighter.
+      const swell = ctx.createGain();
+      swell.gain.value = 0.88;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.06;
+      const depth = ctx.createGain();
+      depth.gain.value = 0.12;
+      lfo.connect(depth);
+      depth.connect(swell.gain);
+      lfo.start();
       src.connect(hp);
       hp.connect(lp);
-      tail = lp;
+      lp.connect(swell);
+      tail = swell;
+      extra.push(lfo);
     }
     tail.connect(master);
     master.connect(ctx.destination);
@@ -273,6 +339,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
     masterRef.current = master;
     return () => {
       src.stop();
+      extra.forEach((node) => node.stop());
       master.disconnect();
       masterRef.current = null;
     };

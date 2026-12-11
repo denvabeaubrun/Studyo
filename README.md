@@ -13,7 +13,7 @@
 ## Features
 
 * 📚 **Subject & Class Organization**
-  Organize study sets by subject and class, each with its own color and emoji.
+  Organize study sets by subject and class, each with its own color and emoji. Add your own subjects and classes with the "New subject" and "New class" tiles (pick a name, emoji and color).
 
 * 📝 **Study Notes Upload**
   Paste notes or upload `.txt`, `.md` or `.pdf` files.
@@ -22,7 +22,7 @@
   Turns notes into flashcards by detecting formats like `Term: definition`, `Term - definition`, `Q:`/`A:` pairs, and term/definition line pairs. Notes written as ongoing sentences become real questions: "the revolution was during 1775 to 1783 and it started because of taxes" becomes "When was the revolution?" and "Why did the revolution start?". It understands when, why, what caused, what led to, who, and where, and reads "it" or "they" as the subject of the sentence before. Other sentences with a date, number, or name become fill-in-the-blank cards that hide that key fact.
 
 * ❓ **Quiz Mode**
-  Multiple-choice quizzes built from a study set, with randomized answer choices and a score.
+  Multiple-choice quizzes built from a study set, with randomized answer choices and a score. Press 1 to 4 to answer; right and wrong answers are marked with ✓ and ✗, not color alone.
 
 * 🎮 **Match Game**
   Pair each term with its definition against the clock. Each round uses up to 6 cards from a set, and shows your time and mistakes at the end.
@@ -37,7 +37,10 @@
   A sun/moon switch in the top bar. It follows your device's light or dark setting until you pick one, then remembers your choice.
 
 * 📈 **Mastery Tracking**
-  Mark cards "Got it" or "Still learning" and see a mastery progress bar for each set.
+  Mark cards "Got it" or "Still learning" and see a mastery progress bar for each set. Flip a card with Enter or Space and move with the arrow keys. A "Set complete" screen shows how the run went, and a fully mastered set gets a 🏆 badge.
+
+* 🎉 **Celebrations**
+  A "+1 mastered" pop when a card is marked "Got it", and confetti when every card in a set is mastered or a quiz score is 80% or higher (a perfect score gets its own message). Lower scores get an encouraging message instead. Confetti is turned off for people who turn on "reduce motion".
 
 ## How It Works
 
@@ -100,6 +103,8 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 | R14 | Keep control of my own data | Privacy notice, "Download my data", "Reset saved data" | Click -> a `.json` copy of all data, or all saved data erased after a confirmation | Manual |
 | R15 | Practice without time pressure | Brain Fog timer on/off switch | Timer off -> no time limit and no speed bonus (500 points per right answer); the choice is remembered | Automated tests + manual |
 | R16 | Use notes written as sentences | Sentence reader (`noteFacts.js`) | Ongoing notes like "X was during 1775 ... and it started because of Y" -> when / why / what caused / what led to / who / where questions, and key-fact blanks | Automated tests |
+| R17 | Add my own subjects and classes | "New subject" / "New class" form (`NewItemModal.jsx`, `ids.js`) | Name, emoji and color -> a new subject or class that is saved and opens right away; empty and duplicate names get a message | Automated tests (`ids.test.js`) + manual |
+| R18 | Feel rewarded for real progress | Celebrations (`celebrate.js`, `Confetti.jsx`) | A fully mastered set or a quiz score of 80%+ -> confetti and a message; lower scores -> encouragement, no confetti | Automated tests (`celebrate.test.js`) + manual |
 
 ### Measurable targets
 
@@ -159,6 +164,7 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 * No streak-loss guilt messages, notifications, countdown sales, ads, or "are you sure you want to stop studying?" screens. Leaving is always one click ("Back").
 * Game rewards (points, streaks, fog cleared) are only about answering correctly, never about time spent in the app.
 * Results are honest: the end screens show accuracy, mistakes, and missed cards, not only the wins.
+* Celebrations only mark real progress (mastering a whole set, or a quiz score of 80% or more). They don't fire for time spent, and there are no streaks to lose. Confetti for an already-mastered set only plays once.
 * Turning the Brain Fog timer off removes the speed bonus, so the score stays fair and the switch can't be used to inflate it.
 * The games are labeled as practice and **don't change mastery**. Only the student marking a card "Got it" does that, so the progress tracker isn't inflated by games.
 
@@ -181,7 +187,7 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 ### Protecting vulnerable users
 
 * **Younger students:** no sign-up, no personal information, no chat or sharing features, and no ads.
-* **Disabilities:** the games work with the keyboard (keys 1-4 in Brain Fog, Tab and Enter in Match), have screen-reader labels and spoken status updates, and respect the device's reduced-motion setting. Dark mode follows the device setting. **Still missing:** the Flashcards and Quiz screens don't have screen-reader labels yet; that is the next accessibility fix.
+* **Disabilities:** the games work with the keyboard (keys 1-4 in Brain Fog, Tab and Enter in Match), have screen-reader labels and spoken status updates, and respect the device's reduced-motion setting. Flashcards and Quiz do too: the card reads out the side that's showing, marks and answers are announced, quiz answers are a labeled group with ✓/✗ and words (not color alone), focus moves to "Next" after answering and to the results heading at the end, and subject and class tiles are real buttons. Confetti is hidden with reduced motion. Dark mode follows the device setting.
 * **Test anxiety:** the Brain Fog timer can be turned off, every game starts fresh, and a low score leads to a review list, not a punishment.
 * **Shared computers:** the footer reminds students to use "Reset saved data" when done.
 
@@ -227,6 +233,8 @@ src/
 │   ├── Pomodoro.jsx          # Study timer + music player (tracks in public/music)
 │   ├── SiteNav.jsx           # Top bar with section links and the dark mode switch
 │   ├── HomeSections.jsx      # Homepage sections and the footer
+│   ├── NewItemModal.jsx      # "New subject" / "New class" form
+│   ├── Confetti.jsx          # Confetti burst for celebrations
 │   ├── Stars.jsx             # Decorative star field (homepage)
 │   └── Critters.jsx          # Decorative animated characters
 ├── data/
@@ -239,6 +247,8 @@ src/
 │   ├── noteFacts.js          # Sentences → when/why/who/where questions
 │   ├── fogGame.js            # Brain Fog rules (questions, scoring, game state)
 │   ├── matchGame.js          # Match game rules (build a round, check a pair)
+│   ├── celebrate.js          # When to celebrate and what the results screens say
+│   ├── ids.js                # Ids for new subjects, classes and sets
 │   ├── readPdf.js            # PDF text extraction
 │   └── storage.js            # Saves/loads data in local storage
 ├── theme.css                 # Light and dark mode colors
@@ -262,7 +272,10 @@ Save all subjects, sets, and mastered cards in the browser's local storage after
 Provides the interface for adding study material through pasted notes or uploaded `.txt`/`.md`/`.pdf` files. PDF text is read in the browser (`src/utils/readPdf.js`) and shown in the notes box so it can be edited before cards are made.
 
 **`components/FlashcardViewer.jsx`**
-Displays study cards one at a time and allows students to mark cards as either "Got it" or "Still learning."
+Displays study cards one at a time and allows students to mark cards as either "Got it" or "Still learning." Ends with a "Set complete" screen; confetti plays when the whole set is mastered (rules in `utils/celebrate.js`).
+
+**`components/NewItemModal.jsx`**
+The form behind the "New subject" and "New class" tiles: name, emoji and color (a class can keep its subject's color). New ids come from `utils/ids.js`.
 
 **`components/MatchGame.jsx` and `utils/matchGame.js`**
 The Match game. `matchGame.js` builds a round (up to 6 cards, skipping cards that share a front or back) and checks pairs; `MatchGame.jsx` is the screen with the timer, mistake count, and results. It doesn't change which cards are marked mastered.
@@ -271,7 +284,7 @@ The Match game. `matchGame.js` builds a round (up to 6 cards, skipping cards tha
 The Brain Fog game. `fogGame.js` builds the questions, scores answers (500 to 1000 points by speed, plus a streak bonus), tracks the fog level, and runs the whole game as a reducer so it can be tested without a screen. `FogGame.jsx` is the screen: the cloud, timer, answer buttons, and results. It doesn't change which cards are marked mastered.
 
 **`components/QuizView.jsx`**
-Creates multiple-choice quizzes from study sets, including randomized answer choices and score tracking.
+Creates multiple-choice quizzes from study sets, including randomized answer choices and score tracking. The results message and confetti come from `utils/celebrate.js`.
 
 **`components/SiteNav.jsx` and `hooks/useTheme.js`**
 The top bar: section links and the sun/moon switch. `useTheme.js` follows the device's light/dark setting until a choice is made, then remembers it; the colors are in `theme.css`.
@@ -339,7 +352,7 @@ Every push to `main` automatically builds the app and deploys it to GitHub Pages
 
 Studyo is an ongoing project developed for **CISC 4900**.
 
-**Working now:** subject/class organization, notes upload (`.txt`/`.md`/`.pdf` or pasted text), messy-notes cleanup, automatic flashcard generation (including notes written as sentences), flashcard study mode with mastery tracking, quiz mode, the Match and Brain Fog games (with a timer on/off switch), saved progress between visits, "Download my data" and "Reset saved data", a privacy notice, dark mode, the Pomodoro timer with ad-free licensed music, and GitHub Pages deployment.
+**Working now:** subject/class organization, notes upload (`.txt`/`.md`/`.pdf` or pasted text), messy-notes cleanup, automatic flashcard generation (including notes written as sentences), flashcard study mode with mastery tracking, quiz mode, the Match and Brain Fog games (with a timer on/off switch), adding your own subjects and classes, celebrations for mastered sets and high quiz scores, keyboard and screen-reader support on every study screen, saved progress between visits, "Download my data" and "Reset saved data", a privacy notice, dark mode, the Pomodoro timer with ad-free licensed music, and GitHub Pages deployment.
 
 **Known limitations:**
 
@@ -348,14 +361,12 @@ Studyo is an ongoing project developed for **CISC 4900**.
 * Data is saved in your browser only. It doesn't sync between devices, clearing site data erases it, and very large sets can fill the browser's storage (the app shows a warning if saving fails).
 * Cards and sets can't be edited or deleted yet, so a card the generator got wrong stays in the set. Students are told to check their cards, but can't fix them in the app.
 * "Download my data" saves a file, but there is no "Import" yet to load that file back in.
-* The "New subject" tile doesn't do anything yet.
-* The Flashcards and Quiz screens don't have screen-reader labels yet (the games and timer do).
+* Subjects and classes can be added but not renamed or deleted yet.
 
 ## Future Development
 
-* Editing and deleting cards and sets, and a review step after upload to check new cards before saving
+* Editing and deleting cards, sets, subjects and classes, and a review step after upload to check new cards before saving
 * "Import my data" to load a downloaded file back in
-* Screen-reader labels on the Flashcards and Quiz screens
 
 * AI-powered flashcard and quiz generation (Claude API via a secure server-side proxy)
 * Reading scanned PDFs and images (OCR)

@@ -1,7 +1,15 @@
 // FlashcardViewer.jsx
 //
-// Study mode: shows one card at a time. Click a card to flip it, use Prev/Next
-// to move between cards, and mark each card "Got it" or "Still learning".
+// Study mode: shows one card at a time. Click a card (or press Enter/Space on it)
+// to flip it, use Prev/Next or the arrow keys to move between cards, and mark each
+// card "Got it" or "Still learning". After the last card a "Set complete" screen
+// shows how it went.
+//
+// Celebrations (issue #29): "Got it" on a new card floats a small "+1 mastered",
+// and mastering every card in the set sets off confetti.
+//
+// Screen readers: the card is a button that reads out the side that's showing,
+// the hidden side is skipped, and marks and progress are announced.
 //
 // Props:
 //   set           - the study set being studied: { title, cards: [{ id, front, back, mastered }] }
@@ -10,19 +18,30 @@
 //   onUpdateCards - called with the updated cards array whenever a card is marked,
 //                   so App.jsx can save the new mastery status
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Confetti from './Confetti';
+import { deckResult, justMasteredSet } from '../utils/celebrate';
 
 function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
-  const [index, setIndex] = useState(0);        // which card is showing
+  const [index, setIndex] = useState(0);         // which card is showing
   const [flipped, setFlipped] = useState(false); // false = front, true = back
+  const [finished, setFinished] = useState(false); // true on the "Set complete" screen
+  const [announce, setAnnounce] = useState('');  // read out by screen readers
+  const [burst, setBurst] = useState(0);         // change to play the confetti
+  const [pop, setPop] = useState(0);             // change to float "+1 mastered"
+  const doneHeading = useRef(null);
 
   const card = set.cards[index];
-  const isLast = index === set.cards.length - 1;
+  const total = set.cards.length;
+  const isLast = index === total - 1;
   const masteredCount = set.cards.filter(c => c.mastered).length;
 
   // Move to the next/previous card, always showing its front first.
   function goNext() {
-    if (isLast) return;
+    if (isLast) {
+      setFinished(true);
+      return;
+    }
     setFlipped(false);
     setIndex(i => i + 1);
   }
@@ -40,12 +59,52 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
       i === index ? { ...c, mastered } : c
     );
     onUpdateCards(updatedCards);
-    if (!isLast) {
-      goNext();
+
+    if (mastered && !card.mastered) setPop(p => p + 1);
+    const masteredSet = justMasteredSet(set.cards, updatedCards);
+    if (masteredSet) setBurst(b => b + 1);
+
+    setAnnounce(
+      masteredSet
+        ? 'Set mastered! Every card is marked Got it.'
+        : mastered ? 'Marked Got it.' : 'Marked Still learning.'
+    );
+
+    if (isLast) {
+      setFinished(true);
     } else {
       setFlipped(false);
+      setIndex(i => i + 1);
     }
   }
+
+  function studyAgain() {
+    setIndex(0);
+    setFlipped(false);
+    setFinished(false);
+    setAnnounce('');
+  }
+
+  // Left and right arrow keys move between cards.
+  const keys = useRef({});
+  useEffect(() => {
+    keys.current = { goNext, goPrev, finished };
+  });
+  useEffect(() => {
+    function onKey(e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || keys.current.finished) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); keys.current.goNext(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); keys.current.goPrev(); }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Move focus to the results heading so keyboard and screen reader users land there.
+  useEffect(() => {
+    if (finished) doneHeading.current?.focus();
+  }, [finished]);
 
   // Empty set: show a message instead of a card.
   if (!card) {
@@ -57,46 +116,97 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
     );
   }
 
+  // "Set complete" screen after the last card.
+  if (finished) {
+    const result = deckResult(set.cards);
+    return (
+      <div className="study-screen">
+        <Confetti burst={burst} />
+        <button className="back-button" onClick={onExit}>← Back to {set.title}</button>
+        <div className="quiz-results">
+          <div className="results-emoji celebrate-pop" aria-hidden="true">{result.confetti ? '🏆' : '🎉'}</div>
+          <h3 className="quiz-results-title" ref={doneHeading} tabIndex={-1}>{result.title}</h3>
+          <p className="quiz-results-score">{result.message}</p>
+          <div className="set-progress-track results-track" aria-hidden="true">
+            <div
+              className="set-progress-fill"
+              style={{ width: `${Math.round((masteredCount / total) * 100)}%`, background: color }}
+            />
+          </div>
+          <div className="results-actions">
+            <button className="upload-notes-button" onClick={studyAgain}>Study again</button>
+            <button className="flashcard-nav-button" onClick={onExit}>Back to sets</button>
+          </div>
+        </div>
+        <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+      </div>
+    );
+  }
+
+  const sideLabel = flipped
+    ? `Answer: ${card.back}. Press to see the question again.`
+    : `Question: ${card.front}. Press to see the answer.`;
+
   return (
     <div className="study-screen">
+      <Confetti burst={burst} />
       <div className="study-header">
         <button className="back-button" onClick={onExit}>← Back to {set.title}</button>
-        <span className="study-progress-label">
-          {index + 1} / {set.cards.length} · {masteredCount} mastered
+        <span className="study-progress-label" aria-live="polite">
+          Card {index + 1} of {total} · {masteredCount} mastered
         </span>
       </div>
 
-      <div
-        className={`flashcard ${flipped ? 'flashcard-flipped' : ''}`}
-        style={{ borderColor: color }}
-        onClick={() => setFlipped(f => !f)}
-      >
-        <div className="flashcard-face flashcard-front">
-          <p className="flashcard-text">{card.front}</p>
-          <span className="flashcard-hint">Tap to flip</span>
-        </div>
-        <div className="flashcard-face flashcard-back" style={{ background: color }}>
-          <p className="flashcard-text">{card.back}</p>
-        </div>
+      <div className="flashcard-wrap">
+        <button
+          type="button"
+          className={`flashcard ${flipped ? 'flashcard-flipped' : ''}`}
+          style={{ borderColor: color }}
+          onClick={() => setFlipped(f => !f)}
+          aria-label={sideLabel}
+        >
+          <span className="flashcard-face flashcard-front" aria-hidden="true">
+            {card.mastered && <span className="flashcard-badge">✓ Mastered</span>}
+            <span className="flashcard-text">{card.front}</span>
+            <span className="flashcard-hint">Tap to flip</span>
+          </span>
+          <span className="flashcard-face flashcard-back" style={{ background: color }} aria-hidden="true">
+            <span className="flashcard-text">{card.back}</span>
+          </span>
+        </button>
+        {pop > 0 && (
+          <span className="mastered-pop" key={pop} aria-hidden="true">+1 mastered ✨</span>
+        )}
       </div>
 
       <div className="flashcard-nav-row">
-        <button className="flashcard-nav-button" onClick={goPrev} disabled={index === 0}>
+        <button className="flashcard-nav-button" onClick={goPrev} disabled={index === 0} aria-label="Previous card">
           ← Prev
         </button>
-        <button className="flashcard-nav-button" onClick={goNext} disabled={isLast}>
-          Next →
+        <button className="flashcard-nav-button" onClick={goNext} aria-label={isLast ? 'Finish set' : 'Next card'}>
+          {isLast ? 'Finish ✓' : 'Next →'}
         </button>
       </div>
 
       <div className="flashcard-mark-row">
-        <button className="mark-button mark-still-learning" onClick={() => markCard(false)}>
+        <button
+          className="mark-button mark-still-learning"
+          onClick={() => markCard(false)}
+          aria-label="Still learning: keep studying this card"
+        >
           Still learning
         </button>
-        <button className="mark-button mark-got-it" onClick={() => markCard(true)}>
+        <button
+          className="mark-button mark-got-it"
+          onClick={() => markCard(true)}
+          aria-label="Got it: mark this card as mastered"
+        >
           Got it
         </button>
       </div>
+
+      <p className="study-keys">Keyboard: Enter or Space flips the card, ← and → move between cards.</p>
+      <p className="sr-only" role="status" aria-live="polite">{announce}</p>
     </div>
   );
 }

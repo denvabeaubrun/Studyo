@@ -5,6 +5,13 @@ All notable changes to Studyo are listed here, newest first.
 ## [Unreleased]
 
 ### Added
+- "New subject" tile now works, and classes get a matching "New class" tile. A short form asks for a name, an emoji and a color (a class can keep its subject's color). Empty names and exact duplicates get a message. The new subject or class opens right away and is saved like everything else (`NewItemModal.jsx`).
+- Celebrations (#29): a "+1 mastered" pop when a card is marked "Got it", and confetti when every card in a set is mastered or a quiz score is 80% or higher. A perfect score gets its own message; lower scores get encouragement and no confetti. No confetti with reduced motion (`Confetti.jsx`, `celebrate.js`).
+- "Set complete" screen at the end of Flashcards, with mastered and still-learning counts, "Study again" and "Back to sets". The last card's Next button is now "Finish".
+- 🏆 Mastered badge on fully mastered sets in the sets list.
+- Screen-reader and keyboard support on Flashcards and Quiz. The card is a button that reads out the side that's showing; ← and → move between cards; marks and quiz answers are announced; quiz answers are a labeled group with number keys (1 to 4) and ✓/✗ marks plus words, so right and wrong don't rely on color; focus moves to "Next" after answering and to the results heading at the end; visible focus outlines.
+- Subject and class tiles are buttons, so they can be reached with Tab and opened with Enter.
+- 15 new tests for celebrations and new ids (`celebrate.test.js`, `ids.test.js`).
 - README screenshots of the homepage in light and dark mode and of the Brain Fog game (`docs/screenshots`).
 - Notes written as ongoing sentences now become real questions (`noteFacts.js`). "the revolution was during 1775 to 1783 and it started because of taxes" becomes "When was the revolution?" and "Why did the revolution start?". Understands when, why, what caused, what led to, who, where, and "X is a ..." sentences, in past and present tense; "it"/"they" refer to the sentence before. Other sentences with a date, number, or name become fill-in-the-blank cards that hide that key fact instead of a random word.
 - 15 new tests for sentence notes (`noteFacts.test.js`).
@@ -32,6 +39,13 @@ All notable changes to Studyo are listed here, newest first.
 - One-line tip under "My subjects".
 
 ### Changed
+- Quiz results say more than the score: a title and message that fit it, plus a "Back to sets" button.
+- New sets get short ids (one more than the biggest in the class) instead of a timestamp (`ids.js`).
+- README: features, requirements (R17, R18), accessibility and responsible design notes updated; removed the fixed items from "Known limitations".
+
+### Fixed
+- All lint errors (`npm run lint` is clean). The Pomodoro timer now finishes a session from inside its countdown instead of a second effect, saves the latest values for its callbacks after each render instead of during it, and pauses a YouTube song on phones when the sheet is closed rather than in an effect. Behavior is the same.
+- After answering a quiz question, the other answers are no longer greyed out too far to read.
 - README brought up to date: "Working now" lists dark mode, the privacy notice, data download, ad-free music and sentence notes; "Known limitations" now names the missing card editing, import, the unused "New subject" tile, and the missing screen-reader labels on Flashcards and Quiz; the top bar, homepage sections and music are described.
 - Quick typed notes (lowercase lines with no periods) are no longer joined together as if they were wrapped PDF lines, and a short note like "the war ended in 1918" is no longer mistaken for a term heading.
 - The timer no longer lists YouTube songs, because YouTube embeds can show ads. The privacy notice and README now say nothing loads from outside services.

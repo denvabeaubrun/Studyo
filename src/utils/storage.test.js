@@ -13,6 +13,7 @@ import {
   isValidSubjects,
   loadSubjects,
   saveSubjects,
+  parseImport,
 } from './storage';
 import { getDefaultSubjects } from '../data/defaultSubjects';
 
@@ -134,5 +135,26 @@ describe('isValidSubjects', () => {
     const first = getDefaultSubjects();
     first[0].classes[0].sets[0].cards[0].mastered = true;
     expect(getDefaultSubjects()[0].classes[0].sets[0].cards[0].mastered).toBe(false);
+  });
+});
+
+describe('parseImport', () => {
+  it('reads a file made by "Download my data"', () => {
+    const subjects = getDefaultSubjects();
+    expect(parseImport(JSON.stringify({ app: 'Studyo', subjects }))).toEqual(subjects);
+  });
+
+  it('also reads the saved-in-browser format', () => {
+    const subjects = getDefaultSubjects();
+    expect(parseImport(JSON.stringify({ version: 1, subjects }))).toEqual(subjects);
+  });
+
+  it('rejects text that is not JSON', () => {
+    expect(() => parseImport('hello')).toThrow(/isn't a Studyo backup/);
+  });
+
+  it('rejects JSON without valid subjects', () => {
+    expect(() => parseImport(JSON.stringify({ app: 'Studyo', subjects: [] }))).toThrow(/damaged/);
+    expect(() => parseImport(JSON.stringify({ subjects: [{ name: 'x' }] }))).toThrow(/damaged/);
   });
 });

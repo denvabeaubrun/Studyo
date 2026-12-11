@@ -1246,3 +1246,196 @@ button.flashcard {
   vertical-align: 2px;
   cursor: help;
 }
+
+/* Quiz score history on the results screen */
+.quiz-history {
+  margin-top: 18px;
+}
+.quiz-history-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.quiz-history-list {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quiz-history-list li {
+  padding: 4px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.quiz-history-list li.is-latest {
+  background: #FBBF24;
+  color: var(--ink-on-color);
+}
+.quiz-history-note {
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* Set editor: fix, delete, and add cards */
+.set-editor {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.editor-review {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-on-color);
+  background: #FFF3C4;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.editor-title-row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 18px;
+}
+.editor-title-row .modal-label {
+  margin-top: 0;
+}
+.editor-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.editor-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface-warm);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 3px 3px 0 var(--line);
+}
+.editor-card-number {
+  flex: none;
+  width: 26px;
+  padding-top: 10px;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+}
+.editor-card-fields {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+  min-width: 0;
+}
+.editor-card-fields textarea {
+  width: 100%;
+  min-height: 64px;
+  box-sizing: border-box;
+  background: var(--surface);
+  color: var(--ink);
+}
+.editor-front {
+  font-weight: 700;
+}
+.editor-remove {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.editor-remove:hover {
+  background: var(--warn-bg);
+}
+.editor-add {
+  width: 100%;
+}
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.editor-actions-spacer {
+  flex: 1;
+}
+.editor-delete-set {
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border: 2px solid var(--warn-line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.editor-remove:focus-visible,
+.editor-delete-set:focus-visible,
+.editor-add:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .editor-card-fields {
+    grid-template-columns: 1fr;
+  }
+  .editor-card-number {
+    display: none;
+  }
+}
+.modal-delete { margin-right: auto; padding: 10px 14px; }
+
+/* Edit buttons next to "Back" on the subject and class screens */
+.subjects-header .edit-button {
+  margin-left: 8px;
+}
+.subjects-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+}
+
+/* Message after importing data */
+.import-notice {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto 16px;
+  padding: 10px 40px 10px 16px;
+  font-size: 14px;
+  color: var(--ink-on-color);
+  background: #d9f5e4;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.save-warning {
+  padding-right: 40px;
+}
+.notice-close {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  color: inherit;
+}

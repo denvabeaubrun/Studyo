@@ -4,7 +4,21 @@ All notable changes to Studyo are listed here, newest first.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
+The CISC 4900 course release.
+
 ### Added
+- Set editor: rename a set, fix the front or back of any card, delete cards, add cards by hand, or delete the whole set. Nothing changes until "Save", empty cards are dropped with a warning, and leaving with unsaved changes asks first (`SetEditor.jsx`). An "✏️ Edit" button on every set opens it.
+- Review step after upload: a new set opens in the editor with a note to check the generated cards, or a "No cards found" note if the notes didn't make any.
+- "Edit subject" and "Edit class" buttons: rename, change the emoji or color, or delete. Deleting asks first and says how many classes or sets go with it. The last subject can't be deleted.
+- "Import my data" in the footer: loads a file from "Download my data" after a confirmation. Wrong or damaged files get a message and change nothing (`parseImport` in `storage.js`).
+- "Study the N still learning" on the Set complete screen, to go through only the cards not yet mastered.
+- "Retry the N I missed" on the quiz results screen. Wrong answers still come from the whole set, so even one question has choices. Retries don't count toward the score history.
+- Quiz score history: each set remembers its last 5 full-quiz scores, shown on the results screen, and the sets list shows the best score.
+- Small, tested helpers for editing and deleting data and for the score history (`studyData.js`).
+- 15 new tests (`studyData.test.js`, `parseImport` in `storage.test.js`).
+- New README screenshots: reviewing cards after an upload, a mastered set, and quiz score history.
 - "Sample" badge on the two built-in Biology sets, so they aren't mistaken for your own notes. Hover it for a tip. It shows for everyone, including students whose data was saved before the badge existed (the sets are recognized by id, `isSampleSet` in `defaultSubjects.js`).
 - 4 new tests for sample sets (`defaultSubjects.test.js`).
 - "New subject" tile now works, and classes get a matching "New class" tile. A short form asks for a name, an emoji and a color (a class can keep its subject's color). Empty names and exact duplicates get a message. The new subject or class opens right away and is saved like everything else (`NewItemModal.jsx`).

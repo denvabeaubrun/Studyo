@@ -3,7 +3,7 @@
 // Study mode: shows one card at a time. Click a card (or press Enter/Space on it)
 // to flip it, use Prev/Next or the arrow keys to move between cards, and mark each
 // card "Got it" or "Still learning". After the last card a "Set complete" screen
-// shows how it went.
+// shows how it went, with a button to go through only the "Still learning" cards.
 //
 // Celebrations (issue #29): "Got it" on a new card floats a small "+1 mastered",
 // and mastering every card in the set sets off confetti.
@@ -29,10 +29,13 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
   const [announce, setAnnounce] = useState('');  // read out by screen readers
   const [burst, setBurst] = useState(0);         // change to play the confetti
   const [pop, setPop] = useState(0);             // change to float "+1 mastered"
+  const [deckIds, setDeckIds] = useState(null);  // ids of the cards being studied; null = all
   const doneHeading = useRef(null);
 
-  const card = set.cards[index];
-  const total = set.cards.length;
+  // The cards in this run: the whole set, or only the ones that were still being learned.
+  const deck = deckIds ? set.cards.filter(c => deckIds.includes(c.id)) : set.cards;
+  const card = deck[index];
+  const total = deck.length;
   const isLast = index === total - 1;
   const masteredCount = set.cards.filter(c => c.mastered).length;
 
@@ -55,8 +58,8 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
   // Save whether the current card is mastered (true) or still being learned (false),
   // then move on to the next card automatically.
   function markCard(mastered) {
-    const updatedCards = set.cards.map((c, i) =>
-      i === index ? { ...c, mastered } : c
+    const updatedCards = set.cards.map(c =>
+      c.id === card.id ? { ...c, mastered } : c
     );
     onUpdateCards(updatedCards);
 
@@ -78,7 +81,9 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
     }
   }
 
-  function studyAgain() {
+  // ids = null studies every card; a list studies only those cards.
+  function studyAgain(ids = null) {
+    setDeckIds(ids);
     setIndex(0);
     setFlipped(false);
     setFinished(false);
@@ -119,6 +124,7 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
   // "Set complete" screen after the last card.
   if (finished) {
     const result = deckResult(set.cards);
+    const stillLearning = set.cards.filter(c => !c.mastered);
     return (
       <div className="study-screen">
         <Confetti burst={burst} />
@@ -130,11 +136,21 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
           <div className="set-progress-track results-track" aria-hidden="true">
             <div
               className="set-progress-fill"
-              style={{ width: `${Math.round((masteredCount / total) * 100)}%`, background: color }}
+              style={{ width: `${Math.round((masteredCount / set.cards.length) * 100)}%`, background: color }}
             />
           </div>
           <div className="results-actions">
-            <button className="upload-notes-button" onClick={studyAgain}>Study again</button>
+            {stillLearning.length > 0 && (
+              <button className="upload-notes-button" onClick={() => studyAgain(stillLearning.map(c => c.id))}>
+                Study the {stillLearning.length} still learning
+              </button>
+            )}
+            <button
+              className={stillLearning.length > 0 ? 'flashcard-nav-button' : 'upload-notes-button'}
+              onClick={() => studyAgain()}
+            >
+              Study all again
+            </button>
             <button className="flashcard-nav-button" onClick={onExit}>Back to sets</button>
           </div>
         </div>
@@ -153,7 +169,7 @@ function FlashcardViewer({ set, color, onExit, onUpdateCards }) {
       <div className="study-header">
         <button className="back-button" onClick={onExit}>← Back to {set.title}</button>
         <span className="study-progress-label" aria-live="polite">
-          Card {index + 1} of {total} · {masteredCount} mastered
+          {deckIds && 'Still learning · '}Card {index + 1} of {total} · {masteredCount} of {set.cards.length} mastered
         </span>
       </div>
 

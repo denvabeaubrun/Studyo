@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import usePersistentSubjects from './hooks/usePersistentSubjects';
 import Critters from './components/Critters';
 import Stars from './components/Stars';
@@ -11,6 +11,12 @@ import FogGame from './components/FogGame';
 import SiteNav from './components/SiteNav';
 import HomeSections from './components/HomeSections';
 import NewItemModal from './components/NewItemModal';
+import SetEditor from './components/SetEditor';
+import {
+  addQuizScore, bestQuizPercent, deleteClass, deleteSet, deleteSubject,
+  updateClass, updateSet, updateSubject,
+} from './utils/studyData';
+import { parseImport } from './utils/storage';
 import { nextId, allClasses } from './utils/ids';
 import { isSampleSet } from './data/defaultSubjects';
 import { generateCards } from './utils/generateCards';
@@ -33,7 +39,7 @@ const setCount = (n) => `${n} ${n === 1 ? 'set' : 'sets'}`;
 //   1. Subjects grid (homepage)
 //   2. Classes in the selected subject
 //   3. Study sets in the selected class
-//   4. Flashcard or quiz mode for the selected set
+//   4. Flashcard, quiz, game or edit mode for the selected set
 // The Pomodoro timer stays visible on every screen.
 // On the subjects screen the page continues below the grid with HomeSections
 // (how it works, progress, the pod). SiteNav is the top bar.
@@ -52,11 +58,14 @@ function App() {
   const [selectedSubjectId, setSelectedSubjectId] = useState(null);
   const [selectedClassId, setSelectedClassId] = useState(null);
   const [activeSetId, setActiveSetId] = useState(null);
-  const [activeMode, setActiveMode] = useState(null); // 'flashcards' | 'quiz' | 'match' | 'fog' | null
+  const [activeMode, setActiveMode] = useState(null); // 'flashcards' | 'quiz' | 'match' | 'fog' | 'edit' | null
+  const [reviewing, setReviewing] = useState(false); // true when the editor opens right after an upload
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [podOpen, setPodOpen] = useState(false); // full-screen timer on phones
-  const [newItemKind, setNewItemKind] = useState(null); // 'subject' | 'class' | null (the New form)
+  const [itemForm, setItemForm] = useState(null); // { kind: 'subject' | 'class', editing: bool } or null
+  const [notice, setNotice] = useState(null);     // { text, isError } after importing data
+  const importInput = useRef(null);
 
   // Look up the full objects for the selected IDs.
   const selectedSubject = subjects.find(s => s.id === selectedSubjectId) || null;
@@ -140,12 +149,58 @@ function App() {
     updateClassSets([...(selectedClass?.sets || []), newSet]);
     setIsGenerating(false);
     setShowUploadModal(false);
+    // Open the new set in the editor so the generated cards can be checked first.
+    setActiveSetId(newSet.id);
+    setActiveMode('edit');
+    setReviewing(true);
+  }
+
+  // Set editor: save the edited set, or delete it, then go back to the sets list.
+  function handleSaveSet(updated) {
+    setSubjects(prev => updateSet(prev, selectedSubjectId, selectedClassId, updated.id, () => updated));
+    setReviewing(false);
+    goToSets();
+  }
+
+  function handleDeleteSet() {
+    setSubjects(prev => deleteSet(prev, selectedSubjectId, selectedClassId, activeSetId));
+    setReviewing(false);
+    goToSets();
+  }
+
+  function leaveEditor() {
+    setReviewing(false);
+    goToSets();
+  }
+
+  // QuizView calls this when a full quiz ends: remember the score (last 5 tries).
+  function handleQuizFinish({ score, total }) {
+    const date = new Date().toISOString().slice(0, 10);
+    setSubjects(prev =>
+      updateSet(prev, selectedSubjectId, selectedClassId, activeSetId, set => addQuizScore(set, { score, total, date }))
+    );
   }
 
   // Called by NewItemModal. A new subject opens right away so a class can be added;
   // a new class opens right away so notes can be uploaded.
   function handleCreate({ name, emoji, color }) {
-    if (newItemKind === 'subject') {
+    if (itemForm.editing) {
+      if (itemForm.kind === 'subject') {
+        setSubjects(prev => updateSubject(prev, selectedSubjectId, s => ({ ...s, name, emoji, color })));
+      } else {
+        setSubjects(prev =>
+          updateClass(prev, selectedSubjectId, selectedClassId, c => {
+            const next = { ...c, name, emoji };
+            if (color) next.color = color;
+            else delete next.color; // back to the subject's color
+            return next;
+          })
+        );
+      }
+      setItemForm(null);
+      return;
+    }
+    if (itemForm.kind === 'subject') {
       const subject = { id: nextId(subjects), name, emoji, color, classes: [] };
       setSubjects(prev => [...prev, subject]);
       setSelectedSubjectId(subject.id);
@@ -159,7 +214,55 @@ function App() {
       );
       setSelectedClassId(cls.id);
     }
-    setNewItemKind(null);
+    setItemForm(null);
+  }
+
+  // Delete button in the edit form (it already asked for confirmation).
+  function handleDeleteItem() {
+    if (itemForm.kind === 'subject') {
+      setSubjects(prev => deleteSubject(prev, selectedSubjectId));
+      goToSubjects();
+    } else {
+      setSubjects(prev => deleteClass(prev, selectedSubjectId, selectedClassId));
+      goToClasses();
+    }
+    setItemForm(null);
+  }
+
+  // What deleting a subject or class also removes, for the confirmation message.
+  function deleteWarning(kind) {
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    if (kind === 'subject') {
+      const classes = selectedSubject?.classes || [];
+      const sets = classes.reduce((n, c) => n + c.sets.length, 0);
+      if (!classes.length) return '';
+      return `Its ${plural(classes.length, 'class').replace('classs', 'classes')}${sets ? ` and ${plural(sets, 'set')}` : ''} will be deleted too.`;
+    }
+    const sets = selectedClass?.sets.length || 0;
+    return sets ? `Its ${plural(sets, 'set')} will be deleted too.` : '';
+  }
+
+  // "Import my data" in the footer: load a file made by "Download my data".
+  function handleImportFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // lets the same file be picked again
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = parseImport(reader.result);
+        const sets = imported.reduce((n, s) => n + s.classes.reduce((m, c) => m + c.sets.length, 0), 0);
+        if (!window.confirm(`Replace everything on this device with "${file.name}" (${imported.length} subjects, ${sets} sets)? Your current subjects and progress here will be replaced.`)) return;
+        setSubjects(imported);
+        goToSubjects();
+        setNotice({ text: `Imported ${imported.length} subjects and ${sets} sets from ${file.name}.`, isError: false });
+      } catch (err) {
+        setNotice({ text: err.message, isError: true });
+      }
+      window.scrollTo({ top: 0 });
+    };
+    reader.onerror = () => setNotice({ text: "Couldn't read that file.", isError: true });
+    reader.readAsText(file);
   }
 
   // Called by FlashcardViewer when a card is marked mastered/still learning.
@@ -198,6 +301,12 @@ function App() {
     <div className="app">
       <SiteNav onNavigate={goToSection} />
       <main className={`main main--wide${selectedSubject === null ? ' has-stars' : ''}`}>
+        {notice && (
+          <p className={notice.isError ? 'save-warning' : 'import-notice'} role={notice.isError ? 'alert' : 'status'}>
+            {notice.text}
+            <button type="button" className="notice-close" onClick={() => setNotice(null)} aria-label="Dismiss">✕</button>
+          </p>
+        )}
         {saveFailed && (
           <p className="save-warning" role="alert">
             Couldn&rsquo;t save to this browser (storage is full or blocked), so your changes will be lost if you refresh.
@@ -248,7 +357,7 @@ function App() {
                   <button
                     type="button"
                     className="subject-card new-subject-tile"
-                    onClick={() => setNewItemKind('subject')}
+                    onClick={() => setItemForm({ kind: 'subject', editing: false })}
                   >
                     <span className="new-subject-plus" aria-hidden="true">+</span>
                     <span className="subject-name">New subject</span>
@@ -260,6 +369,12 @@ function App() {
                 <div className="subjects-header">
                   <button className="back-button" onClick={goToSubjects}>
                     ← Back to subjects
+                  </button>
+                  <button
+                    className="back-button edit-button"
+                    onClick={() => setItemForm({ kind: 'subject', editing: true })}
+                  >
+                    ✏️ Edit subject
                   </button>
                 </div>
                 <h3 className="subjects-title" style={{ marginBottom: '24px' }}>
@@ -285,7 +400,7 @@ function App() {
                   <button
                     type="button"
                     className="subject-card new-subject-tile"
-                    onClick={() => setNewItemKind('class')}
+                    onClick={() => setItemForm({ kind: 'class', editing: false })}
                   >
                     <span className="new-subject-plus" aria-hidden="true">+</span>
                     <span className="subject-name">New class</span>
@@ -305,16 +420,32 @@ function App() {
                 onUpdateCards={handleUpdateCards}
               />
             ) : activeSet && activeMode === 'quiz' ? (
-              <QuizView set={activeSet} color={accentColor} onExit={goToSets} />
+              <QuizView set={activeSet} color={accentColor} onExit={goToSets} onFinish={handleQuizFinish} />
             ) : activeSet && activeMode === 'match' ? (
               <MatchGame set={activeSet} color={accentColor} onExit={goToSets} />
             ) : activeSet && activeMode === 'fog' ? (
               <FogGame set={activeSet} color={accentColor} onExit={goToSets} />
+            ) : activeSet && activeMode === 'edit' ? (
+              <SetEditor
+                key={activeSet.id}
+                set={activeSet}
+                color={accentColor}
+                reviewing={reviewing}
+                onSave={handleSaveSet}
+                onDelete={handleDeleteSet}
+                onExit={leaveEditor}
+              />
             ) : (
               <>
                 <div className="subjects-header">
                   <button className="back-button" onClick={goToClasses}>
                     ← Back to {selectedSubject.name}
+                  </button>
+                  <button
+                    className="back-button edit-button"
+                    onClick={() => setItemForm({ kind: 'class', editing: true })}
+                  >
+                    ✏️ Edit class
                   </button>
                 </div>
 
@@ -350,6 +481,7 @@ function App() {
                       const cardCount = set.cards.length;
                       const mastered = set.cards.filter(c => c.mastered).length;
                       const percent = cardCount ? Math.round((mastered / cardCount) * 100) : 0;
+                      const best = bestQuizPercent(set);
                       return (
                         <div key={set.id} className="set-card">
                           <div className="set-card-main">
@@ -369,6 +501,7 @@ function App() {
                             </h5>
                             <p className="set-card-meta">
                               {cardCount} cards · {mastered}/{cardCount} mastered
+                              {best !== null && ` · best quiz ${best}%`}
                             </p>
                             <div className="set-progress-track">
                               <div
@@ -402,6 +535,13 @@ function App() {
                             >
                               Brain Fog
                             </button>
+                            <button
+                              className="set-action-button set-edit-button"
+                              onClick={() => { setActiveSetId(set.id); setActiveMode('edit'); }}
+                              aria-label={`Edit ${set.title}`}
+                            >
+                              ✏️ Edit
+                            </button>
                           </div>
                         </div>
                       );
@@ -420,23 +560,49 @@ function App() {
 
         {/* Explanation, progress and pod info; the homepage only */}
         {selectedSubject === null && (
-          <HomeSections subjects={subjects} onNavigate={goToSection} onReset={handleResetData} onDownload={handleDownloadData} />
+          <HomeSections
+            subjects={subjects}
+            onNavigate={goToSection}
+            onReset={handleResetData}
+            onDownload={handleDownloadData}
+            onImport={() => importInput.current?.click()}
+          />
         )}
       </main>
 
       <Critters />
 
-      {newItemKind && (
+      <input
+        ref={importInput}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleImportFile}
+        style={{ display: 'none' }}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+
+      {itemForm && (
         <NewItemModal
-          kind={newItemKind}
+          key={`${itemForm.kind}-${itemForm.editing}`}
+          kind={itemForm.kind}
+          initial={
+            !itemForm.editing ? undefined
+              : itemForm.kind === 'subject' ? selectedSubject
+              : selectedClass
+          }
+          onDelete={
+            itemForm.kind === 'subject' && subjects.length === 1 ? undefined : handleDeleteItem
+          }
+          deleteWarning={deleteWarning(itemForm.kind)}
           takenNames={
-            newItemKind === 'subject'
+            itemForm.kind === 'subject'
               ? subjects.map(s => s.name)
               : (selectedSubject?.classes || []).map(c => c.name)
           }
           inheritColor={selectedSubject?.color}
           onCreate={handleCreate}
-          onClose={() => setNewItemKind(null)}
+          onClose={() => setItemForm(null)}
         />
       )}
 

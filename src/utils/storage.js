@@ -94,3 +94,21 @@ export function clearSavedData() {
   }
   setSaveFailed(false);
 }
+
+// Reads a file made by "Download my data" and returns its subjects.
+// Throws an Error with a message that can be shown to the student when the
+// file isn't a Studyo backup or is damaged, so nothing gets replaced by mistake.
+export function parseImport(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("That file isn't a Studyo backup. Pick the .json file from \"Download my data\".");
+  }
+  // Also accept the format saved in the browser ({ version, subjects }) and a bare list.
+  const subjects = Array.isArray(data) ? data : isObject(data) ? data.subjects : undefined;
+  if (!isValidSubjects(subjects)) {
+    throw new Error("That file is missing Studyo subjects or is damaged, so nothing was changed.");
+  }
+  return subjects;
+}

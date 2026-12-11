@@ -10,6 +10,8 @@ import MatchGame from './components/MatchGame';
 import FogGame from './components/FogGame';
 import SiteNav from './components/SiteNav';
 import HomeSections from './components/HomeSections';
+import NewItemModal from './components/NewItemModal';
+import { nextId, allClasses } from './utils/ids';
 import { generateCards } from './utils/generateCards';
 import './Layout.css';
 
@@ -53,6 +55,7 @@ function App() {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [podOpen, setPodOpen] = useState(false); // full-screen timer on phones
+  const [newItemKind, setNewItemKind] = useState(null); // 'subject' | 'class' | null (the New form)
 
   // Look up the full objects for the selected IDs.
   const selectedSubject = subjects.find(s => s.id === selectedSubjectId) || null;
@@ -128,7 +131,7 @@ function App() {
     // directly from this client code).
     const cards = generateCards(text);
     const newSet = {
-      id: Date.now(),
+      id: nextId(selectedClass?.sets),
       title,
       createdAt: new Date().toISOString().slice(0, 10),
       cards
@@ -136,6 +139,26 @@ function App() {
     updateClassSets([...(selectedClass?.sets || []), newSet]);
     setIsGenerating(false);
     setShowUploadModal(false);
+  }
+
+  // Called by NewItemModal. A new subject opens right away so a class can be added;
+  // a new class opens right away so notes can be uploaded.
+  function handleCreate({ name, emoji, color }) {
+    if (newItemKind === 'subject') {
+      const subject = { id: nextId(subjects), name, emoji, color, classes: [] };
+      setSubjects(prev => [...prev, subject]);
+      setSelectedSubjectId(subject.id);
+    } else {
+      const cls = { id: nextId(allClasses(subjects)), name, emoji, sets: [] };
+      if (color) cls.color = color; // no color = use the subject's color
+      setSubjects(prev =>
+        prev.map(subject =>
+          subject.id !== selectedSubjectId ? subject : { ...subject, classes: [...subject.classes, cls] }
+        )
+      );
+      setSelectedClassId(cls.id);
+    }
+    setNewItemKind(null);
   }
 
   // Called by FlashcardViewer when a card is marked mastered/still learning.
@@ -208,19 +231,24 @@ function App() {
                   {subjects.map(subject => {
                     const sets = subject.classes.reduce((n, c) => n + c.sets.length, 0);
                     return (
-                      <div
+                      <button
                         key={subject.id}
+                        type="button"
                         className={`subject-card${isDark(subject.color) ? ' is-dark' : ''}`}
                         style={{ background: subject.color }}
                         onClick={() => setSelectedSubjectId(subject.id)}
                       >
-                        <div className="subject-emoji">{subject.emoji}</div>
-                        <h4 className="subject-name">{subject.name}</h4>
-                        <p className="subject-meta">{setCount(sets)}</p>
-                      </div>
+                        <span className="subject-emoji" aria-hidden="true">{subject.emoji}</span>
+                        <span className="subject-name">{subject.name}</span>
+                        <span className="subject-meta">{setCount(sets)}</span>
+                      </button>
                     );
                   })}
-                  <button className="subject-card new-subject-tile">
+                  <button
+                    type="button"
+                    className="subject-card new-subject-tile"
+                    onClick={() => setNewItemKind('subject')}
+                  >
                     <span className="new-subject-plus" aria-hidden="true">+</span>
                     <span className="subject-name">New subject</span>
                   </button>
@@ -240,19 +268,33 @@ function App() {
                   {selectedSubject.classes.map(cls => {
                     const color = cls.color || selectedSubject.color;
                     return (
-                      <div
+                      <button
                         key={cls.id}
+                        type="button"
                         className={`subject-card${isDark(color) ? ' is-dark' : ''}`}
                         style={{ background: color }}
                         onClick={() => setSelectedClassId(cls.id)}
                       >
-                        <div className="subject-emoji">{cls.emoji}</div>
-                        <h4 className="subject-name">{cls.name}</h4>
-                        <p className="subject-meta">{setCount(cls.sets.length)}</p>
-                      </div>
+                        <span className="subject-emoji" aria-hidden="true">{cls.emoji}</span>
+                        <span className="subject-name">{cls.name}</span>
+                        <span className="subject-meta">{setCount(cls.sets.length)}</span>
+                      </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    className="subject-card new-subject-tile"
+                    onClick={() => setNewItemKind('class')}
+                  >
+                    <span className="new-subject-plus" aria-hidden="true">+</span>
+                    <span className="subject-name">New class</span>
+                  </button>
                 </div>
+                {selectedSubject.classes.length === 0 && (
+                  <p className="subjects-hint" style={{ marginTop: '18px' }}>
+                    Add a class to this subject, then upload your notes into it.
+                  </p>
+                )}
               </>
             ) : activeSet && activeMode === 'flashcards' ? (
               <FlashcardViewer
@@ -310,7 +352,12 @@ function App() {
                       return (
                         <div key={set.id} className="set-card">
                           <div className="set-card-main">
-                            <h5 className="set-card-title">{set.title}</h5>
+                            <h5 className="set-card-title">
+                              {set.title}
+                              {cardCount > 0 && mastered === cardCount && (
+                                <span className="set-mastered-badge">🏆 Mastered</span>
+                              )}
+                            </h5>
                             <p className="set-card-meta">
                               {cardCount} cards · {mastered}/{cardCount} mastered
                             </p>
@@ -369,6 +416,20 @@ function App() {
       </main>
 
       <Critters />
+
+      {newItemKind && (
+        <NewItemModal
+          kind={newItemKind}
+          takenNames={
+            newItemKind === 'subject'
+              ? subjects.map(s => s.name)
+              : (selectedSubject?.classes || []).map(c => c.name)
+          }
+          inheritColor={selectedSubject?.color}
+          onCreate={handleCreate}
+          onClose={() => setNewItemKind(null)}
+        />
+      )}
 
       {showUploadModal && (
         <UploadModal

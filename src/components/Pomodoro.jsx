@@ -213,15 +213,20 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
     if (!running) return;
     endAt.current = Date.now() + secondsLeft * 1000;
     const id = setInterval(() => {
-      setSecondsLeft(Math.max(0, Math.round((endAt.current - Date.now()) / 1000)));
+      const left = Math.max(0, Math.round((endAt.current - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left === 0) {
+        clearInterval(id);
+        latest.current.finishSession();
+      }
     }, 250);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
   // Session finished: chime, stop the music, move to the next mode.
-  useEffect(() => {
-    if (!running || secondsLeft > 0) return;
+  // Called by the countdown when it reaches zero.
+  const finishSession = () => {
     chime();
     setSound("off");
     const nextDone = mode === "focus" ? done + 1 : done;
@@ -235,8 +240,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
         : "Focus done. Time for a short break."
     );
     switchMode(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [secondsLeft, running]);
+  };
 
   // Tab title shows the countdown, and restores the original when stopped or unmounted.
   useEffect(() => {
@@ -296,10 +300,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
       return;
     }
     const id = ytId(YT_SONGS[ytIdx].url);
-    if (!id) {
-      flash(`Add a YouTube link for "${YT_SONGS[ytIdx].title}" in Pomodoro.jsx`);
-      return;
-    }
+    if (!id) return; // choose() already showed a message about the missing link
     let cancelled = false;
     loadYouTubeApi().then(() => {
       if (cancelled) return;
@@ -346,13 +347,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
       }
     });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sound, ytIdx]);
-
-  // On phones the video can't keep playing behind the closed sheet, so it pauses.
-  useEffect(() => {
-    if (!open && sound === "youtube" && isPhone()) setSound("off");
-  }, [open, sound]);
 
   // Volume.
   useEffect(() => {
@@ -364,10 +359,10 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
   // Escape closes the phone sheet.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === "Escape" && onOpenChange(false);
+    const onKey = (e) => e.key === "Escape" && latest.current.closeSheet();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onOpenChange]);
+  }, [open]);
 
   // Drag around the wheel to change volume. Taps still hit the buttons.
   useEffect(() => {
@@ -419,6 +414,9 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
   }, []);
 
   const choose = (opt) => {
+    if (opt.id === "youtube" && !ytId(YT_SONGS[opt.idx].url)) {
+      flash(`Add a YouTube link for "${YT_SONGS[opt.idx].title}" in Pomodoro.jsx`);
+    }
     setSound(opt.id);
     if (opt.id === "track") setTrackIdx(opt.idx);
     if (opt.id === "youtube") setYtIdx(opt.idx);
@@ -451,8 +449,17 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
   };
 
   // When a YouTube song ends, go to the next YouTube song.
+  // On phones the video can't keep playing behind the closed sheet, so closing it pauses.
+  const closeSheet = () => {
+    if (sound === "youtube" && isPhone()) setSound("off");
+    onOpenChange(false);
+  };
+
   const nextSong = () => setYtIdx((i) => (i + 1) % YT_SONGS.length);
-  latest.current = { volume, sound, ytIdx, nextSong, flash };
+  // Callbacks from timers and the YouTube player read the newest values from here.
+  useEffect(() => {
+    latest.current = { volume, sound, ytIdx, nextSong, flash, finishSession, closeSheet };
+  });
 
   // Center button: the timer and the music start and stop together.
   const toggleTimer = () => {
@@ -517,7 +524,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
 
       <div
         className="pod-sheet"
-        onClick={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}
+        onClick={(e) => { if (e.target === e.currentTarget) closeSheet(); }}
       >
         <section className="pod-body" aria-label="Pomodoro Timer" onKeyDown={onPodKey}>
           <h3 className="pod-title">⏱ Pomodoro Timer</h3>
@@ -588,7 +595,7 @@ export default function Pomodoro({ open = false, onOpenChange = () => {} }) {
           </div>
         </section>
 
-        <button className="pod-done" onClick={() => onOpenChange(false)}>Done</button>
+        <button className="pod-done" onClick={closeSheet}>Done</button>
       </div>
 
       <audio

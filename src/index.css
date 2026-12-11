@@ -1058,3 +1058,176 @@ body {
   color: var(--muted);
   text-align: center;
 }
+
+/* Read by screen readers, not shown on screen */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The flashcard is a button (keyboard and screen readers), so reset button styles */
+.flashcard-wrap {
+  position: relative;
+  max-width: 480px;
+  margin: 0 auto 24px;
+}
+button.flashcard {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  text-align: center;
+}
+.flashcard:focus-visible,
+.quiz-option:focus-visible,
+.mark-button:focus-visible,
+.flashcard-nav-button:focus-visible,
+.upload-notes-button:focus-visible,
+.back-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.flashcard-text {
+  display: block;
+}
+.flashcard-badge {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-on-color);
+  background: #7DD3A0;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+}
+.mastered-pop {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  padding: 6px 14px;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink-on-color);
+  background: #7DD3A0;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--line);
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* Keyboard tips under the study screens */
+.study-keys {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--faint);
+}
+@media (hover: none) {
+  .study-keys {
+    display: none;
+  }
+}
+
+/* Quiz answers: number key on the left, ✓ or ✗ on the right */
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quiz-option-key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  opacity: 0.55;
+}
+.quiz-option-text {
+  flex: 1;
+}
+.quiz-option-mark {
+  flex: none;
+  font-size: 18px;
+  font-weight: 900;
+}
+.quiz-feedback {
+  max-width: 520px;
+  min-height: 22px;
+  margin: 16px auto 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+.quiz-next {
+  display: block;
+  margin: 16px auto 0;
+}
+
+/* Results screens (Set complete and Quiz complete) */
+.results-emoji {
+  font-size: 56px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.quiz-results-title:focus {
+  outline: none;
+}
+.quiz-results-score {
+  line-height: 1.5;
+}
+.results-track {
+  max-width: 280px;
+  margin: 18px auto 0;
+}
+.results-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+/* Trophy on a fully mastered set in the sets list */
+.set-mastered-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-on-color);
+  background: #FBBF24;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  vertical-align: 2px;
+}
+.results-actions > * { flex: 0 0 auto; }
+
+/* After answering, the other answers fade a little but stay readable */
+.quiz-option:disabled {
+  color: var(--ink);
+}
+.quiz-option:disabled:not(.quiz-option-correct):not(.quiz-option-wrong) {
+  opacity: 0.6;
+}
+.quiz-option-correct:disabled,
+.quiz-option-wrong:disabled {
+  color: var(--ink-on-color);
+}

@@ -126,3 +126,83 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* Subject and class cards are buttons, so they work with the keyboard and screen readers. */
+button.subject-card {
+  font: inherit;
+  width: 100%;
+  display: block;
+}
+button.subject-card > span {
+  display: block;
+}
+.subject-card:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Emoji and color pickers in the New subject / New class form */
+.picker {
+  border: none;
+  margin: 14px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+.picker legend.modal-label {
+  margin: 0 0 6px;
+  padding: 0;
+}
+.picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.picker-emoji,
+.picker-color {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.picker-emoji {
+  background: var(--surface);
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+}
+.picker-emoji:hover,
+.picker-color:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--line);
+}
+.picker-emoji.is-picked,
+.picker-color.is-picked {
+  box-shadow: 3px 3px 0 var(--line);
+  transform: translate(-2px, -2px);
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.picker-emoji.is-picked {
+  background: var(--hover);
+}
+/* "Same as subject" swatch: the subject's color with a small link mark */
+.picker-color--inherit {
+  position: relative;
+}
+.picker-color--inherit::after {
+  content: "=";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: var(--ink-on-color);
+}
+.picker-emoji:focus-visible,
+.picker-color:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

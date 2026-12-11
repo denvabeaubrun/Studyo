@@ -164,6 +164,7 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 * No streak-loss guilt messages, notifications, countdown sales, ads, or "are you sure you want to stop studying?" screens. Leaving is always one click ("Back").
 * Game rewards (points, streaks, fog cleared) are only about answering correctly, never about time spent in the app.
 * Results are honest: the end screens show accuracy, mistakes, and missed cards, not only the wins.
+* The built-in example sets carry a "Sample" badge and start with no cards mastered, so a new student isn't shown progress or notes that aren't theirs.
 * Celebrations only mark real progress (mastering a whole set, or a quiz score of 80% or more). They don't fire for time spent, and there are no streaks to lose. Confetti for an already-mastered set only plays once.
 * Turning the Brain Fog timer off removes the speed bonus, so the score stays fair and the switch can't be used to inflate it.
 * The games are labeled as practice and **don't change mastery**. Only the student marking a card "Got it" does that, so the progress tracker isn't inflated by games.

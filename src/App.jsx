@@ -12,6 +12,7 @@ import SiteNav from './components/SiteNav';
 import HomeSections from './components/HomeSections';
 import NewItemModal from './components/NewItemModal';
 import { nextId, allClasses } from './utils/ids';
+import { isSampleSet } from './data/defaultSubjects';
 import { generateCards } from './utils/generateCards';
 import './Layout.css';
 
@@ -354,6 +355,14 @@ function App() {
                           <div className="set-card-main">
                             <h5 className="set-card-title">
                               {set.title}
+                              {isSampleSet(selectedSubjectId, selectedClassId, set.id) && (
+                                <span
+                                  className="set-sample-badge"
+                                  title="An example set to try Studyo. Upload your own notes to make your own sets."
+                                >
+                                  Sample
+                                </span>
+                              )}
                               {cardCount > 0 && mastered === cardCount && (
                                 <span className="set-mastered-badge">🏆 Mastered</span>
                               )}

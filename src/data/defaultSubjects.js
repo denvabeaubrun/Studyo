@@ -4,11 +4,14 @@
 // sample biology sets so there is something to study right away.
 // A function (not a constant) so every call returns fresh objects, which keeps
 // "Reset saved data" from sharing objects with data that was already changed.
+//
+// The sample cards start unmastered, so a new student doesn't begin with
+// progress they didn't make.
 
 function sampleBiologyCards1() {
   return [
-    { id: 1001, front: 'Mitochondria', back: 'The powerhouse of the cell', mastered: true },
-    { id: 1002, front: 'Cell membrane', back: 'Controls what enters and exits the cell', mastered: true },
+    { id: 1001, front: 'Mitochondria', back: 'The powerhouse of the cell', mastered: false },
+    { id: 1002, front: 'Cell membrane', back: 'Controls what enters and exits the cell', mastered: false },
     { id: 1003, front: 'Nucleus', back: 'Stores the cell\u2019s DNA and controls activity', mastered: false },
     { id: 1004, front: 'Ribosome', back: 'Builds proteins from amino acids', mastered: false },
   ];
@@ -16,10 +19,21 @@ function sampleBiologyCards1() {
 
 function sampleBiologyCards2() {
   return [
-    { id: 2001, front: 'Allele', back: 'A version of a gene', mastered: true },
+    { id: 2001, front: 'Allele', back: 'A version of a gene', mastered: false },
     { id: 2002, front: 'Genotype', back: 'The genetic makeup of an organism', mastered: false },
     { id: 2003, front: 'Phenotype', back: 'The observable traits of an organism', mastered: false },
   ];
+}
+
+// Where the sample sets live. They get a "Sample" badge in the sets list, so
+// nobody mistakes them for their own notes. Checked by id (not a saved flag)
+// so the badge also shows for students whose data was saved before it existed.
+const SAMPLE_SUBJECT_ID = 1;
+const SAMPLE_CLASS_ID = 11;
+const SAMPLE_SET_IDS = [111, 112];
+
+export function isSampleSet(subjectId, classId, setId) {
+  return subjectId === SAMPLE_SUBJECT_ID && classId === SAMPLE_CLASS_ID && SAMPLE_SET_IDS.includes(setId);
 }
 
 export function getDefaultSubjects() {

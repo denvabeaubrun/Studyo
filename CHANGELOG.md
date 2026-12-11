@@ -5,6 +5,8 @@ All notable changes to Studyo are listed here, newest first.
 ## [Unreleased]
 
 ### Added
+- "Sample" badge on the two built-in Biology sets, so they aren't mistaken for your own notes. Hover it for a tip. It shows for everyone, including students whose data was saved before the badge existed (the sets are recognized by id, `isSampleSet` in `defaultSubjects.js`).
+- 4 new tests for sample sets (`defaultSubjects.test.js`).
 - "New subject" tile now works, and classes get a matching "New class" tile. A short form asks for a name, an emoji and a color (a class can keep its subject's color). Empty names and exact duplicates get a message. The new subject or class opens right away and is saved like everything else (`NewItemModal.jsx`).
 - Celebrations (#29): a "+1 mastered" pop when a card is marked "Got it", and confetti when every card in a set is mastered or a quiz score is 80% or higher. A perfect score gets its own message; lower scores get encouragement and no confetti. No confetti with reduced motion (`Confetti.jsx`, `celebrate.js`).
 - "Set complete" screen at the end of Flashcards, with mastered and still-learning counts, "Study again" and "Back to sets". The last card's Next button is now "Finish".
@@ -39,6 +41,7 @@ All notable changes to Studyo are listed here, newest first.
 - One-line tip under "My subjects".
 
 ### Changed
+- The sample cards now start unmastered, so new students don't begin with progress they didn't make. (Saved data keeps its progress; "Reset saved data" gets the new start.)
 - Quiz results say more than the score: a title and message that fit it, plus a "Back to sets" button.
 - New sets get short ids (one more than the biggest in the class) instead of a timestamp (`ids.js`).
 - README: features, requirements (R17, R18), accessibility and responsible design notes updated; removed the fixed items from "Known limitations".

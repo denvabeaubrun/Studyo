@@ -1,7 +1,8 @@
 // NewItemModal.jsx
 //
 // The form behind the "New subject" and "New class" tiles: a name, an emoji
-// and a color. Used for both, so they look and work the same.
+// and a color. Used for both, so they look and work the same. With "initial"
+// it edits an existing subject or class instead, and can delete it.
 //
 // Props:
 //   kind       'subject' | 'class' (changes the wording)
@@ -9,6 +10,9 @@
 //   inheritColor (classes only) the subject's color, offered as the default
 //   onCreate({ name, emoji, color }) called with the cleaned-up values
 //   onClose    closes without creating anything
+//   initial    (editing) the current { name, emoji, color }
+//   onDelete   (editing) deletes it; the form asks for confirmation first
+//   deleteWarning (editing) what deleting will remove, shown in the confirmation
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -19,12 +23,16 @@ const COLORS = ['#7DD3A0', '#5BC0EB', '#FBBF24', '#F472B6', '#A78BFA', '#FB923C'
 
 const MAX_NAME = 40;
 
-function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose }) {
+function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose, initial, onDelete, deleteWarning }) {
   const isClass = kind === 'class';
-  const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState(EMOJIS[0]);
+  const editing = Boolean(initial);
+  const [name, setName] = useState(initial?.name ?? '');
+  const [emoji, setEmoji] = useState(initial?.emoji ?? EMOJIS[0]);
   // A class starts with "same as subject" (null); a subject starts with the first color.
-  const [color, setColor] = useState(isClass ? null : COLORS[0]);
+  const [color, setColor] = useState(editing ? (initial.color ?? (isClass ? null : COLORS[0])) : isClass ? null : COLORS[0]);
+  // Keep a current emoji or color that isn't in the lists (like the sample subjects').
+  const emojis = editing && !EMOJIS.includes(initial.emoji) ? [initial.emoji, ...EMOJIS] : EMOJIS;
+  const colors = editing && initial.color && !COLORS.includes(initial.color) ? [initial.color, ...COLORS] : COLORS;
   const [error, setError] = useState('');
   const inputRef = useRef(null);
 
@@ -48,7 +56,8 @@ function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose }
       inputRef.current?.focus();
       return;
     }
-    if (takenNames.some(n => n.toLowerCase() === clean.toLowerCase())) {
+    const others = editing ? takenNames.filter(n => n !== initial.name) : takenNames;
+    if (others.some(n => n.toLowerCase() === clean.toLowerCase())) {
       setError(`You already have a ${kind} called "${clean}".`);
       inputRef.current?.focus();
       return;
@@ -57,7 +66,12 @@ function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose }
   }
 
   const headerColor = color || inheritColor || COLORS[1];
-  const title = isClass ? 'New class' : 'New subject';
+  const title = `${editing ? 'Edit' : 'New'} ${kind}`;
+
+  function handleDelete() {
+    const message = `Delete the ${kind} "${initial.name}"?${deleteWarning ? ` ${deleteWarning}` : ''} This can't be undone.`;
+    if (window.confirm(message)) onDelete();
+  }
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -94,7 +108,7 @@ function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose }
           <fieldset className="picker">
             <legend className="modal-label">Emoji</legend>
             <div className="picker-row">
-              {EMOJIS.map(e => (
+              {emojis.map(e => (
                 <button
                   key={e}
                   type="button"
@@ -123,14 +137,14 @@ function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose }
                   onClick={() => setColor(null)}
                 />
               )}
-              {COLORS.map((c, i) => (
+              {colors.map((c, i) => (
                 <button
                   key={c}
                   type="button"
                   className={`picker-color${color === c ? ' is-picked' : ''}`}
                   style={{ background: c }}
                   aria-pressed={color === c}
-                  aria-label={`Color ${i + 1} of ${COLORS.length}`}
+                  aria-label={`Color ${i + 1} of ${colors.length}`}
                   onClick={() => setColor(c)}
                 />
               ))}
@@ -141,8 +155,13 @@ function NewItemModal({ kind, takenNames = [], inheritColor, onCreate, onClose }
         </div>
 
         <div className="modal-footer">
+          {editing && onDelete && (
+            <button type="button" className="editor-delete-set modal-delete" onClick={handleDelete}>
+              Delete {kind}
+            </button>
+          )}
           <button type="button" className="modal-cancel-button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="modal-generate-button">Create {kind}</button>
+          <button type="submit" className="modal-generate-button">{editing ? 'Save' : `Create ${kind}`}</button>
         </div>
       </form>
     </div>

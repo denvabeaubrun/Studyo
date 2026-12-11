@@ -8,12 +8,21 @@
 | --- | --- |
 | ![Studyo homepage in light mode, with subject cards and the Pomodoro timer](docs/screenshots/home-light.png) | ![Studyo homepage in dark mode](docs/screenshots/home-dark.png) |
 
-![Brain Fog game: a right answer clears 25% of the fog cloud, with points, a streak and the 15-second timer](docs/screenshots/brain-fog.png)
+| Check new cards after an upload | Celebrate a mastered set |
+| --- | --- |
+| ![Set editor in review mode: a yellow note says Studyo made 5 cards from the notes, with each card's front and back editable and a trash button](docs/screenshots/review-cards.png) | ![Set complete screen with a trophy, confetti, and buttons to study the cards still being learned](docs/screenshots/set-mastered.png) |
+
+| Quiz score history | Brain Fog game |
+| --- | --- |
+| ![Quiz results: perfect score with confetti and the last tries shown as 80% then 100%](docs/screenshots/quiz-history.png) | ![Brain Fog game: a right answer clears 25% of the fog cloud, with points, a streak and the 15-second timer](docs/screenshots/brain-fog.png) |
 
 ## Features
 
 * 📚 **Subject & Class Organization**
-  Organize study sets by subject and class, each with its own color and emoji. Add your own subjects and classes with the "New subject" and "New class" tiles (pick a name, emoji and color).
+  Organize study sets by subject and class, each with its own color and emoji. Add your own subjects and classes with the "New subject" and "New class" tiles (pick a name, emoji and color), and rename or delete them with "Edit subject" and "Edit class".
+
+* ✏️ **Edit Cards and Sets**
+  Fix the front or back of any card, delete cards, add cards by hand, rename a set, or delete it. Right after an upload the new set opens in the editor so you can check the generated cards before studying.
 
 * 📝 **Study Notes Upload**
   Paste notes or upload `.txt`, `.md` or `.pdf` files.
@@ -22,7 +31,7 @@
   Turns notes into flashcards by detecting formats like `Term: definition`, `Term - definition`, `Q:`/`A:` pairs, and term/definition line pairs. Notes written as ongoing sentences become real questions: "the revolution was during 1775 to 1783 and it started because of taxes" becomes "When was the revolution?" and "Why did the revolution start?". It understands when, why, what caused, what led to, who, and where, and reads "it" or "they" as the subject of the sentence before. Other sentences with a date, number, or name become fill-in-the-blank cards that hide that key fact.
 
 * ❓ **Quiz Mode**
-  Multiple-choice quizzes built from a study set, with randomized answer choices and a score. Press 1 to 4 to answer; right and wrong answers are marked with ✓ and ✗, not color alone.
+  Multiple-choice quizzes built from a study set, with randomized answer choices and a score. Press 1 to 4 to answer; right and wrong answers are marked with ✓ and ✗, not color alone. "Retry the ones I missed" quizzes you on just those, and each set remembers your last 5 full-quiz scores (shown on the results screen, with your best score in the sets list).
 
 * 🎮 **Match Game**
   Pair each term with its definition against the clock. Each round uses up to 6 cards from a set, and shows your time and mistakes at the end.
@@ -37,7 +46,7 @@
   A sun/moon switch in the top bar. It follows your device's light or dark setting until you pick one, then remembers your choice.
 
 * 📈 **Mastery Tracking**
-  Mark cards "Got it" or "Still learning" and see a mastery progress bar for each set. Flip a card with Enter or Space and move with the arrow keys. A "Set complete" screen shows how the run went, and a fully mastered set gets a 🏆 badge.
+  Mark cards "Got it" or "Still learning" and see a mastery progress bar for each set. Flip a card with Enter or Space and move with the arrow keys. A "Set complete" screen shows how the run went, with a button to study only the cards still being learned, and a fully mastered set gets a 🏆 badge.
 
 * 🎉 **Celebrations**
   A "+1 mastered" pop when a card is marked "Got it", and confetti when every card in a set is mastered or a quiz score is 80% or higher (a perfect score gets its own message). Lower scores get an encouraging message instead. Confetti is turned off for people who turn on "reduce motion".
@@ -105,6 +114,10 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 | R16 | Use notes written as sentences | Sentence reader (`noteFacts.js`) | Ongoing notes like "X was during 1775 ... and it started because of Y" -> when / why / what caused / what led to / who / where questions, and key-fact blanks | Automated tests |
 | R17 | Add my own subjects and classes | "New subject" / "New class" form (`NewItemModal.jsx`, `ids.js`) | Name, emoji and color -> a new subject or class that is saved and opens right away; empty and duplicate names get a message | Automated tests (`ids.test.js`) + manual |
 | R18 | Feel rewarded for real progress | Celebrations (`celebrate.js`, `Confetti.jsx`) | A fully mastered set or a quiz score of 80%+ -> confetti and a message; lower scores -> encouragement, no confetti | Automated tests (`celebrate.test.js`) + manual |
+| R19 | Fix cards the generator got wrong | Set editor (`SetEditor.jsx`, `studyData.js`), opened automatically after an upload | Edit, delete or add cards, rename or delete a set -> saved set; empty cards are dropped with a warning | Automated tests (`studyData.test.js`) + manual |
+| R20 | Organize and clean up my classes | "Edit subject" / "Edit class" | Rename, recolor or delete (with a confirmation naming what else is removed) | Automated tests + manual |
+| R21 | Move my work to another device | "Import my data" (`parseImport`) | A "Download my data" file -> all subjects and sets restored after a confirmation; any other file -> a message and no change | Automated tests (`storage.test.js`) + manual |
+| R22 | Focus on what I don't know yet | "Study the N still learning", "Retry the N I missed", quiz score history | Results screen -> a round with only the missed cards; full quizzes -> last 5 scores and best score | Automated tests + manual |
 
 ### Measurable targets
 
@@ -117,7 +130,7 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 * **M7.** In Brain Fog, every question has the right answer exactly once among its options, a right answer scores 500 to 1000 points plus a streak bonus, a wrong or late answer scores 0, and fog cleared never goes below 0% or above 100%. Checked by automated tests and in a browser.
 * **M8.** With the Brain Fog timer off, a question never times out and a right answer scores exactly 500 points plus the streak bonus, never more than with the timer on. Checked by automated tests.
 * **M9.** Each sentence that states a time, cause, effect, author, or place in a supported pattern becomes one question card with the right answer on the back, and "it"/"they" refer to the subject of the sentence before. Sentences with no clear fact and no date, number, or name make no card. Checked by automated tests.
-* **M10.** All automated tests (100 now) pass and the build succeeds before a pull request is merged.
+* **M10.** All automated tests (130 now) pass and the build succeeds before a pull request is merged.
 
 ### Use cases
 
@@ -155,6 +168,8 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 ### Choices students have about their data
 
 * **Download my data:** saves a `.json` copy of all subjects, sets, and progress, so students own their work without needing an account.
+* **Import my data:** loads that file back in, on the same device or a different one. The file is checked first, and the student confirms before anything is replaced; a wrong or damaged file changes nothing.
+* **Fix or remove anything:** cards, sets, classes and subjects can all be edited or deleted. Deleting asks first and says what else will be removed.
 * **Reset saved data:** erases everything on this device. It asks for confirmation first and says exactly what will be erased.
 * **Music is opt-in:** no music plays until a student picks a track.
 * **Brain Fog timer on or off:** the choice is remembered on that device.
@@ -178,12 +193,12 @@ Studyo is for students who keep notes in messy formats (typed notes, copied text
 
 ### Bias and limitations
 
-* **Card generation is rule-based** and tuned to English-style notes ("Term: definition", "Q: / A:", "X is ...", and sentences like "X was during ..." or "X started because ..."). Notes in other languages, math with symbols, diagrams, and very informal notes can produce missing or wrong cards. A sentence that doesn't fit a pattern and has no date, number, or name is skipped rather than turned into a bad card, so some notes may not become cards. The upload box tells students to check their cards.
+* **Card generation is rule-based** and tuned to English-style notes ("Term: definition", "Q: / A:", "X is ...", and sentences like "X was during ..." or "X started because ..."). Notes in other languages, math with symbols, diagrams, and very informal notes can produce missing or wrong cards. A sentence that doesn't fit a pattern and has no date, number, or name is skipped rather than turned into a bad card, so some notes may not become cards. After every upload the new cards open in the editor for checking, and any card can be fixed or deleted later.
 * **Wrong answer choices** in Quiz and Brain Fog come from other cards in the same set, so a small set gives fewer, easier choices, and similar cards can make a question confusingly hard.
 * **Mastery is self-reported.** A student can mark "Got it" too early; the tracker shows what they marked, not what they know.
 * **Timers favor fast readers.** That's why the Brain Fog timer can be turned off, and Match only measures time without a limit.
 * **PDF reading** can jumble two-column layouts and can't read scanned pages.
-* **Device only:** data is lost if site data is cleared, and doesn't move between devices except through "Download my data".
+* **Device only:** data is lost if site data is cleared, and only moves between devices through "Download my data" and "Import my data".
 
 ### Protecting vulnerable users
 
@@ -236,6 +251,7 @@ src/
 │   ├── HomeSections.jsx      # Homepage sections and the footer
 │   ├── NewItemModal.jsx      # "New subject" / "New class" form
 │   ├── Confetti.jsx          # Confetti burst for celebrations
+│   ├── SetEditor.jsx         # Edit, delete and add cards; review after upload
 │   ├── Stars.jsx             # Decorative star field (homepage)
 │   └── Critters.jsx          # Decorative animated characters
 ├── data/
@@ -250,6 +266,7 @@ src/
 │   ├── matchGame.js          # Match game rules (build a round, check a pair)
 │   ├── celebrate.js          # When to celebrate and what the results screens say
 │   ├── ids.js                # Ids for new subjects, classes and sets
+│   ├── studyData.js          # Edit/delete helpers and quiz score history
 │   ├── readPdf.js            # PDF text extraction
 │   └── storage.js            # Saves/loads data in local storage
 ├── theme.css                 # Light and dark mode colors
@@ -276,7 +293,10 @@ Provides the interface for adding study material through pasted notes or uploade
 Displays study cards one at a time and allows students to mark cards as either "Got it" or "Still learning." Ends with a "Set complete" screen; confetti plays when the whole set is mastered (rules in `utils/celebrate.js`).
 
 **`components/NewItemModal.jsx`**
-The form behind the "New subject" and "New class" tiles: name, emoji and color (a class can keep its subject's color). New ids come from `utils/ids.js`.
+The form behind the "New subject" and "New class" tiles, and the "Edit subject" / "Edit class" buttons: name, emoji and color (a class can keep its subject's color), plus Delete when editing. New ids come from `utils/ids.js`. The last subject can't be deleted, so there is always somewhere to put sets.
+
+**`components/SetEditor.jsx` and `utils/studyData.js`**
+The set editor: rename a set, fix, delete or add cards, or delete the set. Nothing changes until "Save", and leaving with unsaved changes asks first. It opens automatically after an upload so new cards get checked. `studyData.js` holds the small, tested helpers that update or delete a subject, class or set without changing the original data, and the quiz score history (last 5 tries per set).
 
 **`components/MatchGame.jsx` and `utils/matchGame.js`**
 The Match game. `matchGame.js` builds a round (up to 6 cards, skipping cards that share a front or back) and checks pairs; `MatchGame.jsx` is the screen with the timer, mistake count, and results. It doesn't change which cards are marked mastered.
@@ -285,7 +305,7 @@ The Match game. `matchGame.js` builds a round (up to 6 cards, skipping cards tha
 The Brain Fog game. `fogGame.js` builds the questions, scores answers (500 to 1000 points by speed, plus a streak bonus), tracks the fog level, and runs the whole game as a reducer so it can be tested without a screen. `FogGame.jsx` is the screen: the cloud, timer, answer buttons, and results. It doesn't change which cards are marked mastered.
 
 **`components/QuizView.jsx`**
-Creates multiple-choice quizzes from study sets, including randomized answer choices and score tracking. The results message and confetti come from `utils/celebrate.js`.
+Creates multiple-choice quizzes from study sets, including randomized answer choices and score tracking. The results message and confetti come from `utils/celebrate.js`. "Retry the N I missed" quizzes only those cards (with wrong answers still drawn from the whole set); full quizzes are saved to the set's score history.
 
 **`components/SiteNav.jsx` and `hooks/useTheme.js`**
 The top bar: section links and the sun/moon switch. `useTheme.js` follows the device's light/dark setting until a choice is made, then remembers it; the colors are in `theme.css`.
@@ -351,28 +371,25 @@ Every push to `main` automatically builds the app and deploys it to GitHub Pages
 
 ## Project Status
 
-Studyo is an ongoing project developed for **CISC 4900**.
+Studyo was developed for **CISC 4900**. **Version 1.0.0** (December 11, 2026) is the course release; see `CHANGELOG.md` for everything in it.
 
-**Working now:** subject/class organization, notes upload (`.txt`/`.md`/`.pdf` or pasted text), messy-notes cleanup, automatic flashcard generation (including notes written as sentences), flashcard study mode with mastery tracking, quiz mode, the Match and Brain Fog games (with a timer on/off switch), adding your own subjects and classes, celebrations for mastered sets and high quiz scores, keyboard and screen-reader support on every study screen, saved progress between visits, "Download my data" and "Reset saved data", a privacy notice, dark mode, the Pomodoro timer with ad-free licensed music, and GitHub Pages deployment.
+**Working now:** subject/class organization, notes upload (`.txt`/`.md`/`.pdf` or pasted text), messy-notes cleanup, automatic flashcard generation (including notes written as sentences), flashcard study mode with mastery tracking, quiz mode, the Match and Brain Fog games (with a timer on/off switch), adding, renaming and deleting subjects and classes, editing and deleting cards and sets (with a review step after every upload), studying only missed cards, quiz retries and score history, celebrations for mastered sets and high quiz scores, keyboard and screen-reader support on every study screen, saved progress between visits, "Download my data", "Import my data" and "Reset saved data", a privacy notice, dark mode, the Pomodoro timer with ad-free licensed music, and GitHub Pages deployment.
 
 **Known limitations:**
 
 * Flashcards are generated with text-pattern rules, not AI yet.
 * PDF upload only works for PDFs that contain real text. Scanned PDFs (pictures of pages) and password-protected PDFs can't be read, and only the first 150 pages of a PDF are used. PDFs with two columns can come out in a jumbled order, so check the text before generating.
 * Data is saved in your browser only. It doesn't sync between devices, clearing site data erases it, and very large sets can fill the browser's storage (the app shows a warning if saving fails).
-* Cards and sets can't be edited or deleted yet, so a card the generator got wrong stays in the set. Students are told to check their cards, but can't fix them in the app.
-* "Download my data" saves a file, but there is no "Import" yet to load that file back in.
-* Subjects and classes can be added but not renamed or deleted yet.
+* Importing replaces everything on the device; it doesn't merge two sets of data.
+* Deleting can't be undone (it always asks first). "Download my data" is the way to keep a backup.
+* Only full quizzes are saved to the score history, and only the last 5 per set.
 
 ## Future Development
-
-* Editing and deleting cards, sets, subjects and classes, and a review step after upload to check new cards before saving
-* "Import my data" to load a downloaded file back in
 
 * AI-powered flashcard and quiz generation (Claude API via a secure server-side proxy)
 * Reading scanned PDFs and images (OCR)
 * Syncing data across devices (accounts and a database)
-* Quiz score history over time
+* Merging imported data instead of replacing it, and an undo for deletes
 * More game modes (memory flip, speed round)
 
 ## Author

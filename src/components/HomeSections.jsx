@@ -11,6 +11,7 @@
 //   onNavigate(id)    - scrolls to a section; same function the top bar uses
 //   onReset()         - the footer's "Reset saved data" button
 //   onDownload()      - the footer's "Download my data" button
+//   onImport()        - the footer's "Import my data" button
 
 import { useEffect, useRef } from 'react';
 import './HomeSections.css';
@@ -91,7 +92,7 @@ function getProgress(subjects) {
 
 const percent = (done, total) => Math.round((done / total) * 100);
 
-function HomeSections({ subjects, onNavigate, onReset, onDownload }) {
+function HomeSections({ subjects, onNavigate, onReset, onDownload, onImport }) {
   const ref = useReveal();
   const rows = getProgress(subjects);
   const totalDone = rows.reduce((sum, row) => sum + row.done, 0);
@@ -183,6 +184,7 @@ function HomeSections({ subjects, onNavigate, onReset, onDownload }) {
           <button type="button" onClick={() => onNavigate('progress')}>Progress</button>
           <button type="button" onClick={() => onNavigate('meet-the-pod')}>The pod</button>
           <button type="button" onClick={onDownload}>Download my data</button>
+          <button type="button" onClick={onImport}>Import my data</button>
           <button type="button" onClick={onReset}>Reset saved data</button>
         </nav>
         <p className="hs-privacy">
